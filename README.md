@@ -25,6 +25,8 @@ docker compose -p terraria ps          # healthy once the world is loaded and th
 
 Players join from Terraria's multiplayer menu with the host's address and port 7777, TCP.
 
+**Known issue: clients on Terraria 1.4.6 cannot join yet.** The pinned TShock, 6.2.1, serves Terraria 1.4.5.8, and a client of a newer version is refused until TShock publishes a release for it. Nothing on the host is broken, and the vanilla server is not a way around it: this template runs TShock. Watch [TShock's releases](https://github.com/Pryaxis/TShock/releases); when one serves the new version, `./update.sh` moves to it. `scripts/version-check.sh` says whether the server is behind the newest dedicated server Re-Logic has published.
+
 **Become the server's owner once.** TShock prints a one-time setup code on the first start. Join the game and type `/setup <code>`; it makes you a superadmin, and the code stops working.
 
 ```bash
@@ -86,6 +88,7 @@ scripts/guard.sh --dry-run    # what it would do right now
 
 ```bash
 scripts/status.sh                          # {"status": "Online", "players": 0, "max": 8, "world": "Terraria"}
+scripts/version-check.sh                   # {"state": "behind", ...} exit 1 when the game outran the server
 scripts/listening.sh                       # exit 0 when the game port listens; read, never connected to
 scripts/admin.sh who
 scripts/admin.sh kick <name> [reason]

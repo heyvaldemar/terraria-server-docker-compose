@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`scripts/version-check.sh` says when the game outran the server.** It compares the version TShock serves (REST `v2/server/status`, asked from inside the container) with the newest dedicated server in terraria.org's list. `behind` exits 1 and names TShock's newest release on stderr; a server newer than the list is `current`, and silence (an empty list, no version in the status) is `unknown`, exit 3, never `current`. `tests/version-check.sh` runs it on stand-in answers in CI, and `tests/e2e-game.sh` prints the real `v2/server/status` and requires its `serverversion`.
+
+### Changed
+
+- **The README names a known issue.** The pinned TShock 6.2.1 serves Terraria 1.4.5.8, so a client on 1.4.6 cannot join until TShock publishes a release for it. The way out is TShock's next release and `./update.sh`, not the vanilla server.
+
 ### Fixed
 
 - **The secret probe no longer counts a place of blank lines as read.** `collect()` checked that each place (compose logs, command lines, the host's `ps`) was not empty with `-s`, which a file of nothing but line ends passes: a process with an empty command line still ends its line. It now needs one line with something in it, or the probe fails, naming the place. CI only; nothing a deployment runs changes.
