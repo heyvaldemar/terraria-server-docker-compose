@@ -147,6 +147,11 @@ grep -q "A password for this server was set in config.json and is being used" <<
   && pass "the password from .env, quote and backslash included, is the server's" || fail "the password from .env was not taken"
 st="$(scripts/status.sh)"
 [ "$st" = '{"status": "Online", "players": 0, "max": 10, "world": "CI World"}' ] && pass "status: $st" || fail "status: $st"
+# The version check reads the server's own version from here. Printed whole so
+# the field names are the server's, not remembered ones.
+vs="$(scripts/rest.sh v2/server/status 2>&1 | sed -E 's/("(serverpassword|password|token)": *)[^,]*/\1<redacted>/I')"
+echo "  v2/server/status: $(tr -d '\n' <<<"$vs" | tr -s ' ' | head -c 600)"
+grep -qE '"serverversion": *"v?[0-9]+(\.[0-9]+)+"' <<<"$vs" && pass "v2/server/status says which game version it serves" || fail "v2/server/status has no serverversion: $vs"
 
 echo
 echo "=== the slots ==="

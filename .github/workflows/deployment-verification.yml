@@ -129,6 +129,12 @@ jobs:
         # shapes measured on Compose 5.5.1 against scripts/listening.sh.
         run: ./tests/docker-failure.sh
 
+      - name: The version check says "behind" only when the game outran the server
+        # Re-Logic's newest dedicated server against the version TShock
+        # serves, from stand-in answers: behind, current, a server newer than
+        # the list, and silence, which is never "current".
+        run: ./tests/version-check.sh
+
       - name: The compose file parses with the shipped defaults
         run: |
           cp .env.example .env
