@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+_(no unreleased changes yet)_
+
+## [1.4.0] - 2026-12-07
+
 ### Added
 
 - **`scripts/version-check.sh` says when the game outran the server.** It compares the version TShock serves (REST `v2/server/status`, asked from inside the container) with the newest dedicated server in terraria.org's list. `behind` exits 1 and names TShock's newest release on stderr; a server newer than the list is `current`, and silence (an empty list, no version in the status) is `unknown`, exit 3, never `current`. `tests/version-check.sh` runs it on stand-in answers in CI, and `tests/e2e-game.sh` prints the real `v2/server/status` and requires its `serverversion`.
@@ -103,7 +107,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`scripts/backup.sh` and `scripts/restore.sh`.** The world and the account and ban database, saved first, kept only once the archive is shown to hold both, mode 600. A restore refuses an archive without the database or under another world's name than the compose file starts, sets aside what was there, and compares every file at its live path by sha256.
 - **`tests/e2e-game.sh`, the real server in CI** from empty volumes, every claim above checked against it, the "without this" ones both ways.
 
-[Unreleased]: https://github.com/heyvaldemar/terraria-server-docker-compose/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/heyvaldemar/terraria-server-docker-compose/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/heyvaldemar/terraria-server-docker-compose/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/heyvaldemar/terraria-server-docker-compose/compare/v1.2.4...v1.3.0
 [1.2.4]: https://github.com/heyvaldemar/terraria-server-docker-compose/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/heyvaldemar/terraria-server-docker-compose/compare/v1.2.2...v1.2.3
