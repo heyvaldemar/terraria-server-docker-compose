@@ -2,9 +2,10 @@
 # Has the game outrun the server?
 #
 #   scripts/version-check.sh
-#   {"state": "current", "server": "1.4.5.8", "newest": "1.4.5.8", "tshock": "v6.2.1"}   exit 0
-#   {"state": "behind",  "server": "1.4.5.8", "newest": "1.4.6.2", "tshock": "v6.2.1"}   exit 1
-#   {"state": "unknown", ...}                                                            exit 3
+#   {"state": "current", "server": "1.4.5.8", "newest": "1.4.5.8", "tshock": "v6.2.1", "tshock_terraria": "1.4.5.8"}   exit 0
+#   {"state": "behind",  "server": "1.4.5.8", "newest": "1.4.6.2", "tshock": "v6.2.1", "tshock_terraria": "1.4.5.8"}   exit 1
+#   {"state": "list-unusable", ...}                                                                                   exit 4
+#   {"state": "unknown", ...}                                                                                         exit 3
 #
 # Re-Logic publishes a new dedicated server and players' clients update the
 # same day; TShock follows by weeks, and until it does a client of the new
@@ -20,6 +21,20 @@
 # list does not carry yet): that is "current". Silence is never "current": an
 # empty list or no version in the status is "unknown", exit 3.
 #
+# The list is trusted only as far as it is read. It must be a JSON array of
+# strings, and an element counts only when it is exactly
+# terraria-server-<digits>.zip. A non-empty list with an element of any other
+# form, or with no element of that form, is "list-unusable", exit 4: the list
+# returned names that are not server files, so nothing was compared. The
+# newest TShock release is still printed. An empty body, a body that is not
+# an array of strings, an empty array and a failed request stay "unknown",
+# exit 3. Exit codes: 0 current, 1 behind, 3 unknown, 4 list-unusable (not 2: bash exits 2 on its own errors).
+#
+# The second source is GitHub's latest TShock release. Its title reads
+# "TShock 6.2.1 for Terraria 1.4.5.8"; the Terraria version is taken from that
+# title alone and printed as "tshock_terraria", null when the title does not
+# say. It is information only: it never decides current or behind.
+#
 # Re-Logic's file names carry the version as digits, 1462 for 1.4.6.2, one
 # digit per part; that holds while no part reaches 10.
 #
@@ -33,7 +48,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 3
 
-unknown() { printf '{"state": "unknown", "server": null, "newest": null, "tshock": null}\n'; exit 3; }
+unknown() { printf '{"state": "unknown", "server": null, "newest": null, "tshock": null, "tshock_terraria": null}\n'; exit 3; }
 
 if [ -n "${TERRARIA_VERSION_STATUS_FILE:-}" ]; then
   status="$(cat "$TERRARIA_VERSION_STATUS_FILE" 2>/dev/null)" || unknown
@@ -52,9 +67,36 @@ else
 fi
 
 server="$(sed -nE 's/.*"serverversion": *"v?([0-9]+(\.[0-9]+)+)".*/\1/p' <<<"$status" | head -1)"
-digits="$(grep -oE 'terraria-server-[0-9]+\.zip' <<<"$names" | grep -oE '[0-9]+' | sort -n | tail -1)"
 tshock="$(sed -nE 's/.*"tag_name": *"([^"]+)".*/\1/p' <<<"$release" | head -1)"
-[ -n "$server" ] && [ -n "$digits" ] || unknown
+tshock_terraria="$(sed -nE 's/.*"name": *"[^"]*for Terraria v?([0-9]+(\.[0-9]+){3})[^"]*".*/\1/p' <<<"$release" | head -1)"
+
+# The list: a JSON array of strings, or nothing usable at all.
+flat="$(tr -d '\r\n' <<<"$names")"
+str='"([^"\\]|\\.)*"'
+ws='[[:space:]]*'
+array="^${ws}\\[${ws}(${str}(${ws},${ws}${str})*)?${ws}\\]${ws}\$"
+[[ "$flat" =~ $array ]] || unknown
+digits=""; bad=0; count=0
+while IFS= read -r element; do
+  count=$((count+1))
+  element="${element#\"}"; element="${element%\"}"
+  if [[ "$element" =~ ^terraria-server-([0-9]+)\.zip$ ]]; then
+    digits="$(printf '%s\n%s\n' "$digits" "${BASH_REMATCH[1]}" | grep . | sort -n | tail -1)"
+  else
+    bad=$((bad+1))
+  fi
+done < <(grep -oE "$str" <<<"$flat")
+[ "$count" -gt 0 ] || unknown
+
+jstr() { if [ -n "$1" ]; then printf '"%s"' "$1"; else printf 'null'; fi; }
+
+if [ "$bad" -gt 0 ] || [ -z "$digits" ]; then
+  printf '{"state": "list-unusable", "server": %s, "newest": null, "tshock": "%s", "tshock_terraria": %s}\n' \
+    "$(jstr "$server")" "${tshock:-unknown}" "$(jstr "$tshock_terraria")"
+  echo "terraria.org's list returned names that are not server files, so nothing was compared. The newest TShock release is ${tshock:-unknown}, which names Terraria ${tshock_terraria:-no version} (https://github.com/Pryaxis/TShock/releases)." >&2
+  exit 4
+fi
+[ -n "$server" ] || unknown
 
 newest="$(sed -E 's/./&./g; s/\.$//' <<<"$digits")"
 # A version as one comparable number: four parts, each padded to three digits.
@@ -62,7 +104,7 @@ key() { IFS=. read -r a b c d _ <<<"$1"; printf '%03d%03d%03d%03d' "${a:-0}" "${
 state=current
 [ "$(key "$server")" -ge "$(key "$newest")" ] || state=behind
 
-printf '{"state": "%s", "server": "%s", "newest": "%s", "tshock": "%s"}\n' "$state" "$server" "$newest" "${tshock:-unknown}"
+printf '{"state": "%s", "server": "%s", "newest": "%s", "tshock": "%s", "tshock_terraria": %s}\n' "$state" "$server" "$newest" "${tshock:-unknown}" "$(jstr "$tshock_terraria")"
 if [ "$state" = behind ]; then
   echo "clients of $newest cannot join a server on $server. The newest TShock release is ${tshock:-unknown} (https://github.com/Pryaxis/TShock/releases); its notes say which Terraria version it serves. Until a release serves $newest, a player on the new client cannot join." >&2
   exit 1
