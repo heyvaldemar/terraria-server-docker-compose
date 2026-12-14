@@ -4,7 +4,7 @@
 #   scripts/version-check.sh
 #   {"state": "current", "server": "1.4.5.8", "newest": "1.4.5.8", "tshock": "v6.2.1", "tshock_terraria": "1.4.5.8"}   exit 0
 #   {"state": "behind",  "server": "1.4.5.8", "newest": "1.4.6.2", "tshock": "v6.2.1", "tshock_terraria": "1.4.5.8"}   exit 1
-#   {"state": "list-unusable", ...}                                                                                   exit 2
+#   {"state": "list-unusable", ...}                                                                                   exit 4
 #   {"state": "unknown", ...}                                                                                         exit 3
 #
 # Re-Logic publishes a new dedicated server and players' clients update the
@@ -24,11 +24,11 @@
 # The list is trusted only as far as it is read. It must be a JSON array of
 # strings, and an element counts only when it is exactly
 # terraria-server-<digits>.zip. A non-empty list with an element of any other
-# form, or with no element of that form, is "list-unusable", exit 2: the list
+# form, or with no element of that form, is "list-unusable", exit 4: the list
 # returned names that are not server files, so nothing was compared. The
 # newest TShock release is still printed. An empty body, a body that is not
 # an array of strings, an empty array and a failed request stay "unknown",
-# exit 3. Exit codes: 0 current, 1 behind, 2 list-unusable, 3 unknown.
+# exit 3. Exit codes: 0 current, 1 behind, 3 unknown, 4 list-unusable (not 2: bash exits 2 on its own errors).
 #
 # The second source is GitHub's latest TShock release. Its title reads
 # "TShock 6.2.1 for Terraria 1.4.5.8"; the Terraria version is taken from that
@@ -94,7 +94,7 @@ if [ "$bad" -gt 0 ] || [ -z "$digits" ]; then
   printf '{"state": "list-unusable", "server": %s, "newest": null, "tshock": "%s", "tshock_terraria": %s}\n' \
     "$(jstr "$server")" "${tshock:-unknown}" "$(jstr "$tshock_terraria")"
   echo "terraria.org's list returned names that are not server files, so nothing was compared. The newest TShock release is ${tshock:-unknown}, which names Terraria ${tshock_terraria:-no version} (https://github.com/Pryaxis/TShock/releases)." >&2
-  exit 2
+  exit 4
 fi
 [ -n "$server" ] || unknown
 

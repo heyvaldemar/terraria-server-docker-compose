@@ -72,7 +72,7 @@ echo
 printf '{"tag_name": "v6.2.1", "name": "TShock 6.2.1 for Terraria 1.4.5.8"}\n' > "$TERRARIA_VERSION_TSHOCK_FILE"
 status 1.4.5.8
 cp tests/fixtures/dedicated-servers-names-unusable.json "$TERRARIA_VERSION_NAMES_FILE"
-run 2 list-unusable "the recorded list of two names that are not server files"
+run 4 list-unusable "the recorded list of two names that are not server files"
 out="$(scripts/version-check.sh 2>"$T/err")"
 if grep -q '"tshock": "v6.2.1"' <<<"$out" && grep -q '"tshock_terraria": "1.4.5.8"' <<<"$out"; then pass "list-unusable still prints the newest TShock release and its Terraria version"; else fail "list-unusable lost the TShock release: $out"; fi
 if grep -q 'not server files' "$T/err" && grep -q 'nothing was compared' "$T/err"; then pass "list-unusable says why on stderr"; else fail "list-unusable stderr: $(head -c 200 "$T/err")"; fi
@@ -82,15 +82,15 @@ if grep -q '"tshock_terraria": null' <<<"$out"; then pass "a release title witho
 printf '{"tag_name": "v6.2.1", "name": "TShock 6.2.1 for Terraria 1.4.5.8"}\n' > "$TERRARIA_VERSION_TSHOCK_FILE"
 
 printf '["xterraria-server-1462.zip","terraria-server-1462.zip.exe"]' > "$TERRARIA_VERSION_NAMES_FILE"
-run 2 list-unusable "a valid name with a prefix or a suffix around it"
+run 4 list-unusable "a valid name with a prefix or a suffix around it"
 printf '["terraria-server-1462.zip","something-else.zip"]' > "$TERRARIA_VERSION_NAMES_FILE"
-run 2 list-unusable "a valid name mixed with an invalid one"
+run 4 list-unusable "a valid name mixed with an invalid one"
 printf '["terraria-server-1462.zip.exe"]' > "$TERRARIA_VERSION_NAMES_FILE"
-run 2 list-unusable "one suffixed name alone"
+run 4 list-unusable "one suffixed name alone"
 printf '["terraria-server-.zip"]' > "$TERRARIA_VERSION_NAMES_FILE"
-run 2 list-unusable "no digits in the name"
+run 4 list-unusable "no digits in the name"
 printf '[""]' > "$TERRARIA_VERSION_NAMES_FILE"
-run 2 list-unusable "an empty string as the only element"
+run 4 list-unusable "an empty string as the only element"
 printf '[ "terraria-server-1462.zip" , "terraria-server-1458.zip" ]\n' > "$TERRARIA_VERSION_NAMES_FILE"
 run 1 behind "spaces inside the array are fine, the newest name wins"
 cp tests/fixtures/dedicated-servers-names-normal.json "$TERRARIA_VERSION_NAMES_FILE"
